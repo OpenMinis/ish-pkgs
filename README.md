@@ -20,8 +20,6 @@ echo "https://raw.githubusercontent.com/OpenMinis/ish-pkgs/main" >> /etc/apk/rep
 
 # 3) install
 apk update
-apk add pair-host            # just pair_host (~0.85 MB)
-apk add idevice-tools        # the rest of idevice-tools; pulls in pair-host
 apk add ipatool              # search, purchase and download App Store IPAs (~10.9 MB)
 apk add swift                # Swift 6.4.2 compiler + SwiftPM (launcher; fetches the toolchain on first run)
 ```
@@ -48,21 +46,12 @@ in which case `raw.githubusercontent.com` returns 404).
 
 | package | contents | upstream |
 |---|---|---|
-| `pair-host` | `pair_host`: advertise as an iOS 27 pairable host and write a pairing file | [jkcoxson/idevice](https://github.com/jkcoxson/idevice) (MIT) |
-| `idevice-tools` | `idevice-tools`, `idevice_id`, `iproxy`, `pair_apple_tv` (depends on `pair-host`) | same |
 | `ipatool` | `ipatool`: search, purchase and download App Store IPAs | [majd/ipatool](https://github.com/majd/ipatool) (MIT) |
 | `swift` | `swift`, `swiftc`, `swift-build/-package/-run/-test`: Swift 6.4.2 toolchain (static musl), see [pkgs/swift](pkgs/swift/README.md) | [swiftlang/swift](https://github.com/swiftlang/swift) (Apache-2.0 WITH LLVM-exception) |
 
-`apk del idevice-tools` also removes `pair-host` unless you installed it explicitly (`apk add pair-host`).
 
 ### Notes that matter in iSH
 
-- `idevice_id` and `iproxy` expect a running **usbmuxd**. iSH has none, so `idevice_id` aborts at start
-  (`unwrap()` on a missing socket; upstream builds with `panic = "abort"`). This is upstream behaviour.
-- `pair_host` advertises over mDNS with raw multicast. On iOS that needs the
-  `com.apple.developer.networking.multicast` entitlement, so **from inside the iOS app the advertisement
-  does not leave the phone**. Use it on a Mac/Linux host, or have the app publish the service
-  (see `minis-bonjour`) and run `pair_host` for the protocol part.
 - `ipatool` on iOS/iSH:
   - iOS privacy masks all network interface MAC addresses to `02:00:00:00:00:00`. Our build includes a fallback and supports `IPATOOL_MAC_ADDRESS` environment variable override.
   - Non-interactive mode uses a local FileBackend keyring. Supports `IPATOOL_KEYCHAIN_PASSPHRASE` environment variable (defaults to `minis` if unset).
@@ -79,25 +68,17 @@ in which case `raw.githubusercontent.com` returns 404).
 Everything is reproducible from this repo:
 
 ```sh
-pkgs/idevice-tools/update.sh                      # is there a newer upstream tag? (read-only)
-pkgs/idevice-tools/build.sh v0.1.68 dist          # cross-compile on macOS/Linux (needs rustup + zig)
-tools/publish.sh dist/idevice-tools-ish-arm64-v0.1.68.zip v0.1.68    # apk packages + signed index
 ```
 
 - `build.sh` fetches the **upstream tag**, applies `pkgs/<name>/patches/*.patch` (if any), cross-compiles
   for `aarch64-unknown-linux-musl` with `zig cc`, and keeps the same executables the upstream CI ships.
-- The zip layout mirrors upstream: `idevice-tools-ish-arm64-<tag>.zip` next to upstream's
-  `idevice-tools-linux-<tag>.zip`, flat, same file names.
 - Every package carries `/usr/share/doc/<pkg>/PROVENANCE.txt`: upstream URL, tag, commit, toolchain,
   sha256 of each file, and either `modifications: NONE` or the list of patches applied.
-- The build is **reproducible**: the `pair_host` built from tag `v0.1.68` is byte-identical to the one
-  built earlier from a later main commit that did not touch it.
 
 ### Current builds
 
 | package | version | upstream | commit | modifications |
 |---|---|---|---|---|
-| `pair-host`, `idevice-tools` | `0.1.68-r0` | `v0.1.68` | `d32c8189` | none |
 | `ipatool` | `2.7.0-r1` | `v2.7.0` | `4484b55d` | 3 patches (MAC fallback, keychain passphrase env, auth info storefront) |
 | `swift` | `6.4.2-r1` | `swift-6.4.2-RELEASE` | `83eb1244` | 12 patches in 7 repositories (static musl host, iSH runtime fallbacks, macros plugin, swift-testing, SwiftPM) |
 
@@ -130,5 +111,4 @@ GitHub Releases                   large payloads that do not fit in git (e.g. th
 
 ## License
 
-Scripts and docs: MIT (see `LICENSE`). Binaries: each upstream's own license; for `idevice-tools` that is MIT,
-copyright Jackson Coxson (`pkgs/idevice-tools/LICENSE.upstream`).
+Scripts and docs: MIT (see `LICENSE`). Binaries: each upstream's own license (see `pkgs/<name>/LICENSE.upstream`).

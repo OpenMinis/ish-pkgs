@@ -2,7 +2,6 @@
 # publish.sh — 把 build.sh 产出的 zip 变成 apk 仓库内容(aarch64/*.apk + 签名的 APKINDEX.tar.gz)
 #
 # 用法:  tools/publish.sh <zip 路径> <tag>
-#   例:  tools/publish.sh pkgs/idevice-tools/dist/idevice-tools-ish-arm64-v0.1.68.zip v0.1.68
 #        tools/publish.sh pkgs/ipatool/dist/ipatool-ish-arm64-v2.7.0.zip v2.7.0
 # 私钥:  ISH_PKGS_KEY(默认 ~/.ish-pkgs/ish-pkgs.rsa),绝不进仓库
 set -eu
@@ -15,7 +14,7 @@ ARCH=aarch64
 case "$ZIP" in
   *swift*)   PKG_DIR="$REPO/pkgs/swift" ;;
   *ipatool*) PKG_DIR="$REPO/pkgs/ipatool" ;;
-  *)         PKG_DIR="$REPO/pkgs/idevice-tools" ;;
+  *)         echo "不支持的包: $ZIP" >&2; exit 1 ;;
 esac
 
 # apk 版本约定: <上游版本>-r<修订>。
@@ -76,8 +75,7 @@ case "$ZIP" in
     mk ipatool "Command-line tool to search and download App Store IPAs (adapted for iSH arm64)" "" ipatool
     ;;
   *)
-    mk pair-host     "idevice pair_host $TAG for iSH arm64: iOS 27 host-side pairing"                 ""          pair_host
-    mk idevice-tools "idevice tools $TAG for iSH arm64 (upstream: jkcoxson/idevice); needs pair-host" "pair-host"  idevice-tools idevice_id iproxy pair_apple_tv
+    echo "不支持的包: $ZIP" >&2; exit 1
     ;;
 esac
 
